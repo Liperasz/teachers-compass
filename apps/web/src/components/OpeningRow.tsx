@@ -1,4 +1,5 @@
 import type { OpeningView } from '../api';
+import { SUBJECT_LABELS } from '../../../api/src/shared/subjects';
 import { KIND_LABELS, LEVEL_LABELS, daysLabel, daysLeft, formatMoney, placeOf, shortDate } from '../format';
 
 interface OpeningRowProps {
@@ -44,6 +45,11 @@ export function OpeningRow({ opening, isNew = false, compact = false }: OpeningR
             <span className={opening.kind === 'unknown' ? 'is-unknown' : undefined}>{KIND_LABELS[opening.kind]}</span>
             <span className={opening.level === 'unknown' ? 'is-unknown' : undefined}>{LEVEL_LABELS[opening.level]}</span>
             {opening.educationLevel && <span>Escolaridade: {opening.educationLevel}</span>}
+            {opening.subjects.length > 0 ? (
+              <span className="subjects">{opening.subjects.map((subject) => SUBJECT_LABELS[subject]).join(', ')}</span>
+            ) : (
+              <span className="is-unknown">área não identificada</span>
+            )}
           </p>
         )}
       </div>

@@ -21,6 +21,8 @@ model Opening {
   state                   String    @db.VarChar(2)
   // lista de nomes de cidades (vazia quando não deu para identificar)
   cities                  Json
+  // áreas de ensino (chaves de shared/subjects.ts); null = página ainda não lida
+  subjects                Json?
   vacancies               Int?
   maxSalary               Decimal?  @map("max_salary") @db.Decimal(12, 2)
   educationLevel          String?   @map("education_level") @db.VarChar(255)

@@ -14,6 +14,7 @@ export function toOpeningView(opening: Opening): OpeningView {
     position: opening.position,
     state: opening.state,
     cities: Array.isArray(opening.cities) ? (opening.cities as string[]) : [],
+    subjects: Array.isArray(opening.subjects) ? (opening.subjects as string[]) : [],
     statewide: isStatewide(opening.title, opening.organization),
     vacancies: opening.vacancies,
     maxSalary: opening.maxSalary === null ? null : Number(opening.maxSalary),

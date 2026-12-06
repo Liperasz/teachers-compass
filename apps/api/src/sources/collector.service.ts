@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { dateToIso, isoToDate } from '../shared/dates';
 import { isStatewide } from './classifier';
 import { findCities } from './municipalities';
+import { findSubjects } from '../shared/subjects';
 import { PCI_URL, ParsedOpening, parsePciDetail, parsePciPage } from './pci-parser';
 
 export type CollectTrigger = 'schedule' | 'site' | 'manual';
@@ -132,24 +133,23 @@ export class CollectorService {
 
   private async enrichOne(opening: Opening): Promise<Opening> {
 
-    // estadual vale para a UF inteira: a cidade da página seria só a sede da secretaria
-    if (isStatewide(opening.title, opening.organization)) {
-      return this.prisma.opening.update({ where: { id: opening.id }, data: { detailCheckedAt: new Date() } });
-    }
-
     try {
 
       const detail = parsePciDetail(await this.download(opening.externalId));
       const current = Array.isArray(opening.cities) ? (opening.cities as string[]) : [];
 
       // junta o que a listagem já achou, a cidade do mapa do PCI e as cidades citadas no resumo
+      // (estadual vale para a UF inteira: a cidade da página seria só a sede da secretaria)
       const fromMap = detail.city ? findCities(detail.city, opening.state) : [];
       const fromText = findCities(detail.description, opening.state);
-      const cities = [...new Set([...current, ...fromMap, ...fromText])];
+      const cities = isStatewide(opening.title, opening.organization) ? current : [...new Set([...current, ...fromMap, ...fromText])];
+
+      // as disciplinas aparecem na lista de cargos do texto completo
+      const subjects = findSubjects(`${opening.title} ${opening.position} ${detail.description} ${detail.body}`);
 
       return this.prisma.opening.update({
         where: { id: opening.id },
-        data: { cities, detailCheckedAt: new Date() },
+        data: { cities, subjects, detailCheckedAt: new Date() },
       });
 
     } catch (error) {
@@ -236,7 +236,9 @@ export class CollectorService {
 
       const current = byExternalId.get(item.externalId);
       if (current === undefined) {
-        created.push(await this.prisma.opening.create({ data: { ...data, source: 'pci', externalId: item.externalId } }));
+        // a listagem só dá a manchete e o cargo; a página do anúncio completa as áreas depois
+        const subjects = findSubjects(`${item.title} ${item.position}`);
+        created.push(await this.prisma.opening.create({ data: { ...data, subjects, source: 'pci', externalId: item.externalId } }));
         continue;
       }
 

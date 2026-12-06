@@ -1,6 +1,7 @@
 import { BotFilters } from '../shared/filters';
 import { formatIsoDate, todayIso } from '../shared/dates';
 import { OpeningView } from '../shared/opening';
+import { SUBJECT_LABELS } from '../shared/subjects';
 
 const KIND_LABELS = { permanent: 'Efetivo', temporary: 'Temporário', unknown: 'tipo não identificado' };
 const LEVEL_LABELS = { basic: 'Educação básica', higher: 'Ensino superior', unknown: 'nível não identificado' };
@@ -63,6 +64,7 @@ export function formatOpening(opening: OpeningView, type: 'new' | 'update'): str
     money.length > 0 ? `💰 ${money.join(' · ')}` : null,
     `🗓 ${deadline}`,
     `${KIND_LABELS[opening.kind]} · ${LEVEL_LABELS[opening.level]}`,
+    `📚 ${opening.subjects.length > 0 ? escapeHtml(subjectNames(opening.subjects).join(', ')) : 'área não identificada'}`,
     `<a href="${escapeHtml(opening.url)}">Ver anúncio</a>`,
   ]
     .filter(Boolean)
@@ -83,6 +85,7 @@ export function formatFilters(filters: BotFilters, enabled: boolean, reminderDay
   const list = (items: string[], empty: string) => (items.length > 0 ? escapeHtml(items.join(', ')) : empty);
   const kinds = filters.kinds.map((kind) => KIND_LABELS[kind]);
   const levels = filters.levels.map((level) => LEVEL_LABELS[level]);
+  const subjects = subjectNames(filters.subjects);
 
   return [
     `<b>Filtros do bot</b> ${enabled ? '(avisos ligados)' : '(avisos pausados)'}`,
@@ -90,13 +93,19 @@ export function formatFilters(filters: BotFilters, enabled: boolean, reminderDay
     `Cidades: ${list(filters.cities, 'nenhuma específica')}`,
     `Tipo: ${list(kinds, 'todos')}`,
     `Nível: ${list(levels, 'todos')}`,
+    `Áreas: ${list(subjects, 'todas')}`,
     `Salário mínimo: ${filters.minSalary !== null ? formatMoney(filters.minSalary) : 'qualquer'}`,
     `Precisa ter: ${list(filters.includeWords, '-')}`,
     `Não pode ter: ${list(filters.excludeWords, '-')}`,
     `Lembrete de prazo: ${reminderDays > 0 ? `${reminderDays} dia(s) antes do fim` : 'desligado'}`,
     '',
     'UFs e cidades somam: a vaga passa se for de uma UF da lista ou de uma das cidades.',
+    'Vaga sem área identificada também chega (confira no anúncio).',
   ].join('\n');
+}
+
+export function subjectNames(keys: string[]): string[] {
+  return keys.map((key) => SUBJECT_LABELS[key]).filter(Boolean);
 }
 
 export const HELP_TEXT = [
@@ -108,8 +117,10 @@ export const HELP_TEXT = [
   '/city Jandira - adiciona uma cidade (pode usar Jandira SP)',
   '/remove_city - remove uma cidade',
   '/states SP MG - define as UFs (/states all limpa)',
+  '/subjects - escolhe as áreas (matemática, inglês...) com botões',
   '/reminder 2 - lembra 2 dias antes do fim das inscrições (/reminder 0 desliga)',
   '/pause e /resume - param e voltam os avisos',
+  '/clear - apaga as mensagens desta conversa (das últimas 48 horas)',
   '',
   'Tipo, nível, salário e palavras ficam no site, na aba Bot do Telegram.',
 ].join('\n');

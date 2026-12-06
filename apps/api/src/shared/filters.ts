@@ -1,4 +1,5 @@
 import { OpeningKind, OpeningLevel, OpeningView } from './opening';
+import { SUBJECT_LABELS } from './subjects';
 import { normalize } from './text';
 
 // filtros do bot (o mesmo conjunto vale para o site e para os comandos do Telegram)
@@ -8,6 +9,8 @@ export interface BotFilters {
   cities: string[];
   kinds: Exclude<OpeningKind, 'unknown'>[];
   levels: Exclude<OpeningLevel, 'unknown'>[];
+  // áreas de ensino (chaves de shared/subjects.ts)
+  subjects: string[];
   minSalary: number | null;
   includeWords: string[];
   excludeWords: string[];
@@ -18,6 +21,7 @@ export const DEFAULT_FILTERS: BotFilters = {
   cities: [],
   kinds: [],
   levels: [],
+  subjects: [],
   minSalary: null,
   includeWords: [],
   excludeWords: [],
@@ -34,6 +38,7 @@ export function sanitizeFilters(value: unknown): BotFilters {
     cities: strings(raw.cities),
     kinds: strings(raw.kinds).filter((kind) => kind === 'permanent' || kind === 'temporary') as BotFilters['kinds'],
     levels: strings(raw.levels).filter((level) => level === 'basic' || level === 'higher') as BotFilters['levels'],
+    subjects: strings(raw.subjects).filter((subject) => subject in SUBJECT_LABELS),
     minSalary: typeof raw.minSalary === 'number' && raw.minSalary > 0 ? raw.minSalary : null,
     includeWords: strings(raw.includeWords).map((word) => word.trim()).filter(Boolean),
     excludeWords: strings(raw.excludeWords).map((word) => word.trim()).filter(Boolean),
@@ -52,6 +57,11 @@ export function matchesFilters(opening: OpeningView, filters: BotFilters): boole
   }
 
   if (filters.levels.length > 0 && opening.level !== 'unknown' && !filters.levels.includes(opening.level)) {
+    return false;
+  }
+
+  // área não identificada passa; com área, precisa ter pelo menos uma das escolhidas
+  if (filters.subjects.length > 0 && opening.subjects.length > 0 && !opening.subjects.some((subject) => filters.subjects.includes(subject))) {
     return false;
   }
 

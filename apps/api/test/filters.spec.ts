@@ -10,6 +10,7 @@ const base: OpeningView = {
   position: 'Professor',
   state: 'SP',
   cities: ['Jandira'],
+  subjects: ['math'],
   statewide: false,
   vacancies: 3,
   maxSalary: 5000,
@@ -23,6 +24,13 @@ const base: OpeningView = {
 };
 
 describe('matchesFilters', () => {
+
+  it('área: precisa ter uma das escolhidas, e a não identificada passa', () => {
+    const filters = { ...DEFAULT_FILTERS, subjects: ['math', 'english'] };
+    expect(matchesFilters(base, filters)).toBe(true);
+    expect(matchesFilters({ ...base, subjects: ['history'] }, filters)).toBe(false);
+    expect(matchesFilters({ ...base, subjects: [] }, filters)).toBe(true);
+  });
 
   it('sem filtro passa tudo', () => {
     expect(matchesFilters(base, DEFAULT_FILTERS)).toBe(true);

@@ -1,4 +1,5 @@
 import { OpeningView } from './opening';
+import { SUBJECT_LABELS } from './subjects';
 import { normalize } from './text';
 
 // palavras de cada classificação, para a busca achar "efetivo" mesmo quando o anúncio só diz "concurso"
@@ -28,6 +29,7 @@ export function searchableText(opening: OpeningView): string {
       opening.statewide ? 'todo o estado estadual' : '',
       KIND_WORDS[opening.kind],
       LEVEL_WORDS[opening.level],
+      opening.subjects.map((subject) => SUBJECT_LABELS[subject] ?? '').join(' '),
     ].join(' '),
   );
 }

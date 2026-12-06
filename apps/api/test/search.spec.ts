@@ -10,6 +10,7 @@ const opening: OpeningView = {
   position: 'Professor',
   state: 'PR',
   cities: ['Terra Roxa'],
+  subjects: ['math'],
   statewide: false,
   vacancies: 5,
   maxSalary: 4000,
@@ -28,6 +29,7 @@ describe('matchesSearch', () => {
     expect(matchesSearch(opening, 'efetivo')).toBe(true);
     expect(matchesSearch(opening, 'Educação Básica')).toBe(true);
     expect(matchesSearch(opening, 'temporário')).toBe(false);
+    expect(matchesSearch(opening, 'matemática')).toBe(true);
   });
 
   it('exige todas as palavras e ignora acentos', () => {

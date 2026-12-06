@@ -5,12 +5,17 @@ import { OpeningsService } from '../openings/openings.service';
 import { SettingsService } from '../settings/settings.service';
 import { STATES, formatCity, searchMunicipalities } from '../sources/municipalities';
 import { normalize } from '../shared/text';
-import { HELP_TEXT, chunkLines, daysBetween, escapeHtml, formatFilters, formatOpeningLine } from './messages';
+import { HELP_TEXT, chunkLines, daysBetween, escapeHtml, formatFilters, formatOpeningLine, subjectNames } from './messages';
+import { SUBJECTS, findSubjectByName } from '../shared/subjects';
 import { validReminder } from '../settings/settings.service';
 
 // prefixos dos botões (o Telegram aceita até 64 bytes no callback_data)
 const ADD_CITY = 'c+:';
 const REMOVE_CITY = 'c-:';
+const TOGGLE_SUBJECT = 's:';
+
+// o Telegram só deixa o bot apagar mensagens das últimas 48 horas
+const CLEAR_MAX_MESSAGES = 2000;
 
 const MAX_LIST = 40;
 
@@ -52,9 +57,11 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         { command: 'states', description: 'Define as UFs (ex.: /states SP MG)' },
         { command: 'city', description: 'Adiciona uma cidade' },
         { command: 'remove_city', description: 'Remove uma cidade' },
+        { command: 'subjects', description: 'Escolhe as áreas (matemática, inglês...)' },
         { command: 'reminder', description: 'Dias de antecedência do lembrete de prazo' },
         { command: 'pause', description: 'Para os avisos' },
         { command: 'resume', description: 'Volta os avisos' },
+        { command: 'clear', description: 'Apaga as mensagens desta conversa' },
         { command: 'help', description: 'Lista os comandos' },
       ]);
 
@@ -294,6 +301,71 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
+    bot.command('subjects', (ctx) =>
+      this.approvedOnly(ctx, async () => {
+
+        const arg = ctx.match.trim();
+        if (arg) {
+
+          const keys = parseSubjects(arg);
+          if (keys === null) {
+            await reply(ctx, 'Não reconheci alguma das áreas. Use /subjects sem nada para escolher nos botões.');
+            return;
+          }
+
+          await this.settings.updateFilters((filters) => ({ ...filters, subjects: keys }));
+        }
+
+        const settings = await this.settings.get();
+        await ctx.reply(subjectsText(settings.filters.subjects), {
+          parse_mode: 'HTML',
+          reply_markup: subjectsKeyboard(settings.filters.subjects),
+        });
+      }),
+    );
+
+    bot.callbackQuery(new RegExp(`^${TOGGLE_SUBJECT}(\\*|[a-z]+)$`), (ctx) =>
+      this.approvedOnly(ctx, async () => {
+
+        const key = ctx.match[1];
+        const settings = await this.settings.updateFilters((filters) => ({
+          ...filters,
+          subjects: key === '*' ? [] : filters.subjects.includes(key) ? filters.subjects.filter((item) => item !== key) : [...filters.subjects, key],
+        }));
+
+        await ctx.answerCallbackQuery();
+        await ctx.editMessageText(subjectsText(settings.filters.subjects), {
+          parse_mode: 'HTML',
+          reply_markup: subjectsKeyboard(settings.filters.subjects),
+        });
+      }),
+    );
+
+    // apaga de trás para frente, a partir do próprio /clear, em lotes de 100
+    bot.command('clear', async (ctx) => {
+
+      const chatId = ctx.chat.id;
+      let last = ctx.message?.message_id ?? 0;
+      const first = Math.max(1, last - CLEAR_MAX_MESSAGES);
+
+      while (last >= first) {
+
+        const ids = Array.from({ length: Math.min(100, last - first + 1) }, (_, index) => last - index);
+        last -= ids.length;
+
+        try {
+          await ctx.api.deleteMessages(chatId, ids);
+        } catch {
+
+          // o lote chegou nas mensagens antigas demais: tenta uma por uma e para por aqui
+          for (const id of ids) {
+            await ctx.api.deleteMessage(chatId, id).catch(() => undefined);
+          }
+          break;
+        }
+      }
+    });
+
     bot.command('pause', (ctx) =>
       this.approvedOnly(ctx, async () => {
         await this.settings.update({ enabled: false });
@@ -373,6 +445,49 @@ function chatName(ctx: Context): string {
   const person = [ctx.from?.first_name, ctx.from?.last_name].filter(Boolean).join(' ');
 
   return person || ctx.from?.username || String(chat.id);
+}
+
+function subjectsText(selected: string[]): string {
+
+  const names = subjectNames(selected);
+
+  return [
+    `<b>Áreas:</b> ${names.length > 0 ? escapeHtml(names.join(', ')) : 'todas'}`,
+    'Toque para marcar ou desmarcar. Vaga sem área identificada também chega.',
+  ].join('\n');
+}
+
+function subjectsKeyboard(selected: string[]): InlineKeyboard {
+
+  const keyboard = new InlineKeyboard();
+  SUBJECTS.forEach((subject, index) => {
+    keyboard.text(`${selected.includes(subject.key) ? '✅ ' : ''}${subject.label}`, `${TOGGLE_SUBJECT}${subject.key}`);
+    if (index % 2 === 1) {
+      keyboard.row();
+    }
+  });
+
+  return keyboard.row().text('Limpar (todas as áreas)', `${TOGGLE_SUBJECT}*`);
+}
+
+// "/subjects all" limpa; aceita nomes separados por vírgula ou espaço ("matematica, educacao fisica")
+function parseSubjects(arg: string): string[] | null {
+
+  if (['all', 'todas', 'todos'].includes(arg.toLowerCase())) {
+    return [];
+  }
+
+  const byComma = arg.split(',').map((part) => findSubjectByName(part));
+  if (byComma.every((subject) => subject !== null)) {
+    return [...new Set(byComma.map((subject) => subject!.key))];
+  }
+
+  const bySpace = arg.split(/\s+/).map((part) => findSubjectByName(part));
+  if (bySpace.every((subject) => subject !== null)) {
+    return [...new Set(bySpace.map((subject) => subject!.key))];
+  }
+
+  return null;
 }
 
 function reply(ctx: Context, text: string) {

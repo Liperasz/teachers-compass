@@ -103,6 +103,7 @@ export interface ParsedDetail {
   city: string | null;
   // resumo do anúncio, que costuma citar a cidade ("no campus de Foz do Iguaçu")
   description: string;
+  body: string;
 }
 
 // página de um anúncio: o mapa traz `var cidade={"codigo_ibge":...,"nome":"Foz do Iguaçu",...}`
@@ -124,5 +125,8 @@ export function parsePciDetail(html: string): ParsedDetail {
     }
   }
 
-  return { city, description };
+  // texto completo do anúncio (é onde aparecem os cargos e as disciplinas)
+  const body = clean($('#noticia [itemprop="articleBody"]').first().text());
+
+  return { city, description, body };
 }

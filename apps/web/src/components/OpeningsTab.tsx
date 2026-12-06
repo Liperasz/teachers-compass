@@ -4,6 +4,7 @@ import { DEFAULT_FILTERS, matchesFilters, type BotFilters } from '../../../api/s
 import { matchesSearch } from '../../../api/src/shared/search';
 import { daysLeft, deadlineBand, formatDateTime } from '../format';
 import { previousVisit, useStoredState } from '../storage';
+import { SUBJECT_LABELS } from '../../../api/src/shared/subjects';
 import { FilterFields } from './FilterFields';
 import { OpeningRow } from './OpeningRow';
 
@@ -102,6 +103,10 @@ export function OpeningsTab({ municipalities }: OpeningsTabProps) {
     ...filters.levels.map((level) => ({
       label: LEVEL_SHORT[level],
       clear: () => update({ levels: filters.levels.filter((item) => item !== level) }),
+    })),
+    ...filters.subjects.map((subject) => ({
+      label: SUBJECT_LABELS[subject],
+      clear: () => update({ subjects: filters.subjects.filter((item) => item !== subject) }),
     })),
     ...(filters.minSalary !== null ? [{ label: `Salário a partir de R$ ${filters.minSalary}`, clear: () => update({ minSalary: null }) }] : []),
   ];

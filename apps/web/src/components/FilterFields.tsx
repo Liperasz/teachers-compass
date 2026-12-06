@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { BotFilters, Municipality, OpeningView } from '../api';
 import { REGIONS } from '../regions';
+import { SUBJECTS } from '../../../api/src/shared/subjects';
 import { CityPicker } from './CityPicker';
 
 // o mapa (d3 + contornos) só é baixado quando alguém abre
@@ -34,6 +35,16 @@ function toggle<T>(list: T[], value: T): T[] {
 export function FilterFields({ filters, onChange, municipalities, openings, showWords = false }: FilterFieldsProps) {
 
   const [mapOpen, setMapOpen] = useState(false);
+  // a lista de áreas é longa: começa fechada, a não ser que já tenha alguma marcada
+  const [subjectsOpen, setSubjectsOpen] = useState(filters.subjects.length > 0);
+
+  // quantas vagas abertas de cada área (ajuda a ver o que existe)
+  const subjectCounts = new Map<string, number>();
+  for (const opening of openings ?? []) {
+    for (const subject of opening.subjects) {
+      subjectCounts.set(subject, (subjectCounts.get(subject) ?? 0) + 1);
+    }
+  }
 
   return (
     <>
@@ -108,6 +119,47 @@ export function FilterFields({ filters, onChange, municipalities, openings, show
           ))}
         </div>
         <p className="group-help">Nada marcado mostra tudo. Vagas que o sistema não conseguiu classificar sempre aparecem.</p>
+      </fieldset>
+
+      <fieldset className="group">
+        <legend>Área</legend>
+        {filters.subjects.length > 0 && (
+          <div className="options">
+            {SUBJECTS.filter((subject) => filters.subjects.includes(subject.key)).map((subject) => (
+              <button
+                key={subject.key}
+                type="button"
+                className="toggle"
+                aria-pressed
+                onClick={() => onChange({ subjects: toggle(filters.subjects, subject.key) })}
+              >
+                {subject.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="button" className="text-button" aria-expanded={subjectsOpen} onClick={() => setSubjectsOpen(!subjectsOpen)}>
+          {subjectsOpen ? 'Esconder a lista de áreas' : filters.subjects.length > 0 ? 'Mudar as áreas' : 'Escolher áreas (matemática, inglês...)'}
+        </button>
+        {subjectsOpen && (
+          <div className="options">
+            {SUBJECTS.filter((subject) => !filters.subjects.includes(subject.key)).map((subject) => (
+              <button
+                key={subject.key}
+                type="button"
+                className="toggle"
+                aria-pressed={false}
+                onClick={() => onChange({ subjects: toggle(filters.subjects, subject.key) })}
+              >
+                {subject.label}
+                {openings && <span className="toggle-count">{subjectCounts.get(subject.key) ?? 0}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="group-help">
+          Vem da lista de cargos do anúncio. Vaga em que a área não aparece (ex.: "Professor PEB II" sem a disciplina) sempre passa.
+        </p>
       </fieldset>
 
       <fieldset className="group">

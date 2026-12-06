@@ -99,8 +99,8 @@ select:focus {
 }
 
 .masthead h1 svg {
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 2.4rem;
+  height: 2.4rem;
 }
 
 .tabs {
@@ -173,6 +173,12 @@ select:focus {
 }
 
 /* botões liga/desliga dos filtros */
+.toggle-count {
+  margin-left: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--pencil);
+}
+
 .toggle {
   font: inherit;
   font-size: 0.925rem;

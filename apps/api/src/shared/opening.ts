@@ -11,6 +11,8 @@ export interface OpeningView {
   position: string;
   state: string;
   cities: string[];
+  // chaves de shared/subjects.ts; vazio = área não identificada
+  subjects: string[];
   // órgão estadual: vale para a UF inteira
   statewide: boolean;
   vacancies: number | null;

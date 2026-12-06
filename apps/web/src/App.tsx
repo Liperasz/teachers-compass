@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Logo } from './components/Logo';
 import { api, type Municipality } from './api';
 import { BotTab } from './components/BotTab';
 import { HistoryTab } from './components/HistoryTab';
@@ -34,11 +35,7 @@ export function App() {
     <div className="page">
       <header className="masthead">
         <h1>
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="2.5" />
-            <path d="M16 5 L20 16 L16 27 L12 16 Z" fill="currentColor" />
-            <path d="M16 5 L20 16 L12 16 Z" fill="var(--red)" />
-          </svg>
+          <Logo />
           teachers-compass
         </h1>
         <nav className="tabs" aria-label="Seções">
