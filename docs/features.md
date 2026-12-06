@@ -14,7 +14,7 @@
   - nível: educação básica ou ensino superior
   - salário mínimo
   - prazo: inscrições abertas, encerra em 7 dias, todas
-  - busca livre por texto
+  - busca livre por texto: procura no anúncio (manchete, órgão, cargo, escolaridade), no local e também na classificação, então "efetivo", "temporário", "educação básica" ou "ensino superior" acham as vagas classificadas assim mesmo quando o anúncio não usa essas palavras
 - Ordenação: prazo mais próximo, salário, mais recentes.
 - Marca de "novo" para vagas que apareceram desde a última visita (guardado no navegador).
 - Indicador de quando foi a última coleta e se a fonte respondeu com erro.

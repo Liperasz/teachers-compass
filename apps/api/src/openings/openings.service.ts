@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BotFilters, matchesFilters } from '../shared/filters';
 import { isOpen, todayIso } from '../shared/dates';
 import { OpeningView } from '../shared/opening';
-import { normalize } from '../shared/text';
+import { matchesSearch } from '../shared/search';
 import { toOpeningView } from './opening-mapper';
 
 @Injectable()
@@ -32,15 +32,9 @@ export class OpeningsService {
   async search(query: string): Promise<OpeningView[]> {
 
     const today = todayIso();
-    const words = normalize(query).split(' ').filter(Boolean);
     const openings = await this.listActive();
 
-    return openings.filter((opening) => {
-      const text = normalize(
-        `${opening.title} ${opening.organization} ${opening.position} ${opening.cities.join(' ')} ${opening.state}`,
-      );
-      return isOpen(opening.registrationEnd, today) && words.every((word) => text.includes(word));
-    });
+    return openings.filter((opening) => isOpen(opening.registrationEnd, today) && matchesSearch(opening, query));
   }
 
   async lastRuns() {

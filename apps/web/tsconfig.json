@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": false,
     "types": ["vite/client"]
   },
-  "include": ["src", "../api/src/shared/filters.ts", "../api/src/shared/opening.ts", "../api/src/shared/text.ts"]
+  "include": ["src", "../api/src/shared/filters.ts", "../api/src/shared/opening.ts", "../api/src/shared/text.ts", "../api/src/shared/search.ts"]
 }

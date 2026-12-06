@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Municipality, type OpeningsResponse } from '../api';
 import { DEFAULT_FILTERS, matchesFilters, type BotFilters } from '../../../api/src/shared/filters';
-import { normalize } from '../../../api/src/shared/text';
+import { matchesSearch } from '../../../api/src/shared/search';
 import { daysLeft, deadlineBand, formatDateTime } from '../format';
 import { previousVisit, useStoredState } from '../storage';
 import { FilterFields } from './FilterFields';
@@ -57,7 +57,6 @@ export function OpeningsTab({ municipalities }: OpeningsTabProps) {
       return [];
     }
 
-    const words = normalize(filters.text).split(' ').filter(Boolean);
     const list = data.openings.filter((opening) => {
 
       const days = daysLeft(opening.registrationEnd);
@@ -68,9 +67,7 @@ export function OpeningsTab({ municipalities }: OpeningsTabProps) {
         return false;
       }
 
-      const text = normalize(`${opening.title} ${opening.organization} ${opening.position} ${opening.cities.join(' ')}`);
-
-      return words.every((word) => text.includes(word)) && matchesFilters(opening, filters);
+      return matchesSearch(opening, filters.text) && matchesFilters(opening, filters);
     });
 
     // cópia antes de ordenar para não mexer no estado
