@@ -1,0 +1,14 @@
+# só o MySQL, para desenvolver com a API e o front rodando direto no notebook
+services:
+  db:
+    image: mysql:8.4
+    env_file: .env
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - db-dev:/var/lib/mysql
+      - ./docker/dev-grants.sql:/docker-entrypoint-initdb.d/dev-grants.sql:ro
+    restart: unless-stopped
+
+volumes:
+  db-dev:

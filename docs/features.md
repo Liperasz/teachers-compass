@@ -1,0 +1,56 @@
+# Funcionalidades
+
+## Site
+
+### Aba "Vagas" (ao vivo)
+- Ao abrir a página (ou clicar em "atualizar agora"), a API busca a fonte na hora e devolve a lista atual. Um cache curto (5 minutos ao abrir, 1 minuto no botão) evita bater na fonte a cada clique.
+- Filtros numa coluna à esquerda (no celular, num painel aberto pelo botão "Filtros"), com a cidade primeiro. Os filtros ativos aparecem em cima da lista, cada um com um × para tirar. Ficam guardados no navegador.
+- Ordenada por prazo, a lista é separada em faixas: encerra nos próximos 7 dias, em até um mês, depois.
+- Cada vaga mostra em destaque o local (cidade e UF, "todo o estado" para órgão estadual ou "cidade não identificada"), depois órgão (link para o anúncio), cargo, tipo, nível, escolaridade, salário máximo e número de vagas. O prazo fica na margem, em vermelho quando faltam até 3 dias.
+- Filtros:
+  - UF (várias) e cidades (várias, escolhidas da lista do IBGE com sugestão enquanto digita). UFs e cidades somam: "SC inteira + Jandira/SP".
+  - tipo: efetivo (concurso) ou temporário (processo seletivo, substituto, contratação)
+  - nível: educação básica ou ensino superior
+  - salário mínimo
+  - prazo: inscrições abertas, encerra em 7 dias, todas
+  - busca livre por texto
+- Ordenação: prazo mais próximo, salário, mais recentes.
+- Marca de "novo" para vagas que apareceram desde a última visita (guardado no navegador).
+- Indicador de quando foi a última coleta e se a fonte respondeu com erro.
+
+### Aba "Bot do Telegram"
+- Filtros próprios do bot, independentes dos filtros da aba Vagas: UFs, cidades específicas, tipo, nível, salário mínimo, palavras que devem ou não aparecer. São os mesmos que os comandos do bot alteram.
+- Tudo é salvo sozinho meio segundo depois de cada mudança (sem botão de salvar).
+- Prévia ao lado dos filtros: quantas vagas abertas passam agora e quantas apareceram hoje, com a lista.
+- Liga/desliga os avisos sem desligar o serviço.
+- Horários das coletas automáticas (ex.: 07:00 e 19:00) e formato: uma mensagem por vaga ou um resumo por coleta.
+- Chats que recebem os avisos (quem mandou `/start` para o bot aparece aqui para ser aprovado ou removido).
+- Botão "Enviar mensagem de teste".
+
+### Aba "Histórico"
+- Vagas já avisadas pelo bot, com data do aviso.
+- Registro das coletas: horário, fonte, quantidade encontrada, novas, erros.
+
+## Bot do Telegram
+O bot é onde ela tem mais controle, então os filtros principais também mudam por comando (o conjunto de filtros é um só, compartilhado com o site).
+
+- `/start`: registra o chat (precisa ser aprovado no site antes de receber avisos e usar os comandos).
+- `/filtros`: mostra os filtros atuais.
+- `/ufs SP MG`: define as UFs (`/ufs todas` limpa).
+- `/cidade Jandira` (ou `Jandira SP`): adiciona uma cidade; se o nome existir em mais de uma UF ou estiver escrito errado, sugere as opções.
+- `/semcidade Jandira`: remove uma cidade.
+- `/abertas`: vagas abertas que passam nos filtros, prazo mais próximo primeiro.
+- `/buscar texto`: procura nas vagas abertas, ignorando os filtros.
+- `/pausar` e `/retomar`: desligam e ligam os avisos.
+- `/ajuda`: lista os comandos.
+- Aviso de vaga nova: órgão, cargo, UF/cidade, salário, inscrições até, tipo, nível, link.
+- Avisa uma vez por vaga. Se o prazo for prorrogado, manda uma atualização curta.
+- Tipo, nível, salário mínimo, palavras, horários e formato dos avisos ficam só no site.
+
+## Campos não identificados
+Quando não dá para saber o nível, o tipo ou a cidade de uma vaga, ela **não** é descartada: passa nos filtros e aparece com a marca "não identificado" (ela confere no anúncio). Cidade não identificada passa quando a UF da vaga é uma das UFs escolhidas ou a UF de alguma cidade escolhida. Vaga de órgão estadual (Seduc, Secretaria de Estado) vale para a UF inteira e segue a mesma regra.
+
+## Coleta automática
+- Roda nos horários configurados, mesmo com o site fechado.
+- Guarda cada vaga encontrada (identificada pelo link do anúncio) para saber o que é novo.
+- A primeira coleta da história só registra as vagas, sem avisar (senão seriam centenas de mensagens).

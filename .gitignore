@@ -1,0 +1,23 @@
+# Dependências e builds
+node_modules/
+dist/
+.next/
+build/
+coverage/
+
+# Segredos e dados locais
+.env
+.env.*
+!.env.example
+data/
+
+# Editor e sistema
+.vscode/
+.idea/
+*.log
+.DS_Store
+apps/api/src/generated/
+
+# instruções locais do Claude Code (não vão para o repositório)
+CLAUDE.md
+*.tsbuildinfo

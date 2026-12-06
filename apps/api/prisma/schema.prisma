@@ -1,0 +1,96 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// vaga encontrada em alguma fonte, identificada pelo link do anúncio
+model Opening {
+  id                      Int       @id @default(autoincrement())
+  source                  String    @db.VarChar(32)
+  externalId              String    @map("external_id") @db.VarChar(512)
+  title                   String    @db.Text
+  organization            String    @db.VarChar(512)
+  position                String    @db.Text
+  state                   String    @db.VarChar(2)
+  // lista de nomes de cidades (vazia quando não deu para identificar)
+  cities                  Json
+  vacancies               Int?
+  maxSalary               Decimal?  @map("max_salary") @db.Decimal(12, 2)
+  educationLevel          String?   @map("education_level") @db.VarChar(255)
+  registrationText        String    @map("registration_text") @db.VarChar(255)
+  registrationStart       DateTime? @map("registration_start") @db.Date
+  registrationEnd         DateTime? @map("registration_end") @db.Date
+  kind                    String    @db.VarChar(16)
+  level                   String    @db.VarChar(16)
+  active                  Boolean   @default(true)
+  firstSeenAt             DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt              DateTime  @default(now()) @map("last_seen_at")
+  // prazo que estava valendo no último aviso, para detectar prorrogação
+  notifiedRegistrationEnd DateTime? @map("notified_registration_end") @db.Date
+  notifiedAt              DateTime? @map("notified_at")
+  // quando a página do anúncio foi lida para achar a cidade (uma vez por vaga)
+  detailCheckedAt         DateTime? @map("detail_checked_at")
+
+  notifications Notification[]
+
+  @@unique([source, externalId(length: 191)])
+  @@map("openings")
+}
+
+// configuração do bot: uma linha só (id 1)
+model BotSettings {
+  id           Int     @id @default(1)
+  filters      Json
+  enabled      Boolean @default(true)
+  // horários das coletas automáticas, ex.: ["07:00", "19:00"]
+  collectTimes Json    @map("collect_times")
+  // "each" = uma mensagem por vaga, "digest" = um resumo por coleta
+  mode         String  @default("each") @db.VarChar(16)
+
+  @@map("bot_settings")
+}
+
+model TelegramChat {
+  chatId    BigInt   @id @map("chat_id")
+  name      String   @db.VarChar(255)
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  notifications Notification[]
+
+  @@map("telegram_chats")
+}
+
+model Notification {
+  id        Int          @id @default(autoincrement())
+  openingId Int          @map("opening_id")
+  chatId    BigInt       @map("chat_id")
+  type      String       @db.VarChar(16)
+  sentAt    DateTime     @default(now()) @map("sent_at")
+  opening   Opening      @relation(fields: [openingId], references: [id], onDelete: Cascade)
+  chat      TelegramChat @relation(fields: [chatId], references: [chatId], onDelete: Cascade)
+
+  @@index([sentAt])
+  @@map("notifications")
+}
+
+model CollectionRun {
+  id         Int       @id @default(autoincrement())
+  source     String    @db.VarChar(32)
+  trigger    String    @db.VarChar(16)
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  found      Int       @default(0)
+  newCount   Int       @default(0) @map("new_count")
+  error      String?   @db.Text
+
+  @@index([startedAt])
+  @@map("collection_runs")
+}
