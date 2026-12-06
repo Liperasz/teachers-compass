@@ -1,4 +1,4 @@
-// versão de uma cor do logo (a colorida fica em public/favicon.svg)
+// versão de uma cor do logo (a colorida fica em public/logo.svg)
 export function Logo() {
 
   const arms = [0, 90, 180, 270];
