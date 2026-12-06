@@ -48,16 +48,16 @@ function loadMap(name: string): Promise<PlaceCollection> {
 function tint(count: number): string {
 
   if (count >= 10) {
-    return '#9fb3e0';
+    return 'var(--map-3)';
   }
   if (count >= 3) {
-    return '#c4d2ee';
+    return 'var(--map-2)';
   }
   if (count >= 1) {
-    return '#e2e9f7';
+    return 'var(--map-1)';
   }
 
-  return '#ffffff';
+  return 'var(--map-0)';
 }
 
 function plural(count: number): string {
@@ -373,13 +373,13 @@ export function MapPicker({ states, cities, openings, onChange, onClose }: MapPi
                 <i style={{ background: 'var(--ink)' }} /> marcado
               </li>
               <li>
-                <i style={{ background: '#9fb3e0' }} /> 10 ou mais vagas abertas
+                <i style={{ background: 'var(--map-3)' }} /> 10 ou mais vagas abertas
               </li>
               <li>
-                <i style={{ background: '#c4d2ee' }} /> 3 a 9
+                <i style={{ background: 'var(--map-2)' }} /> 3 a 9
               </li>
               <li>
-                <i style={{ background: '#e2e9f7' }} /> 1 ou 2
+                <i style={{ background: 'var(--map-1)' }} /> 1 ou 2
               </li>
               {!openState && (
                 <li>

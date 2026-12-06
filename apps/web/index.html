@@ -6,6 +6,13 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/bot-avatar.png" />
     <title>teachers-compass</title>
+      <script>
+      // aplica o tema salvo (ou o do sistema) antes de desenhar, para não piscar
+      try {
+        const saved = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

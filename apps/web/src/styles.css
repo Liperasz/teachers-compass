@@ -13,13 +13,48 @@
   --red-wash: #fbe9e9;
   --margin-line: #e8a0a0;
   --highlighter: #fff27a;
+  --on-ink: #ffffff;
+  --map-bg: #eef3fa;
+  --map-stroke: #7d93c2;
+  --map-0: #ffffff;
+  --map-1: #e2e9f7;
+  --map-2: #c4d2ee;
+  --map-3: #9fb3e0;
   --margin: 5.5rem;
+
+  color-scheme: light;
 
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color: var(--text);
   background: var(--paper);
+}
+
+/* o mesmo caderno à noite: papel azul-marinho, tinta azul clara, caneta vermelha mais suave */
+:root[data-theme='dark'] {
+  --paper: #0e1420;
+  --sheet: #151d2c;
+  --rule: #253045;
+  --rule-strong: #3a4862;
+  --ink: #9db8f5;
+  --ink-soft: #7f9de0;
+  --ink-wash: #1d2a44;
+  --text: #e2e7f0;
+  --pencil: #9aa3b4;
+  --red: #ff8a80;
+  --red-wash: #3a1f25;
+  --margin-line: #6b3a44;
+  --highlighter: #fff27a;
+  --on-ink: #0e1420;
+  --map-bg: #0b111b;
+  --map-stroke: #4a5d82;
+  --map-0: #1a2335;
+  --map-1: #24345a;
+  --map-2: #34508a;
+  --map-3: #4d70b8;
+
+  color-scheme: dark;
 }
 
 * {
@@ -88,6 +123,41 @@ select:focus {
   border-bottom: 2px solid var(--ink);
 }
 
+.masthead-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.masthead-brand h1 {
+  margin: 0;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 0.4rem;
+  background: var(--sheet);
+  color: var(--pencil);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+.theme-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 .masthead h1 {
   display: flex;
   align-items: center;
@@ -137,7 +207,7 @@ select:focus {
   border: 2px solid var(--ink);
   border-radius: 0.4rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -197,7 +267,7 @@ select:focus {
 .toggle[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .toggle-state {
@@ -354,7 +424,7 @@ select:focus {
   padding: 0.2rem 0.2rem 0.2rem 0.7rem;
   border-radius: 0.4rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-weight: 650;
 }
 
@@ -378,7 +448,7 @@ select:focus {
 }
 
 .tags button:hover {
-  background: rgb(255 255 255 / 0.2);
+  background: rgb(127 127 127 / 0.3);
 }
 
 /* aba Vagas: filtros à esquerda, lista à direita */
@@ -586,7 +656,7 @@ select:focus {
   margin-right: 0.45rem;
   padding: 0 0.3rem;
   background: var(--highlighter);
-  color: var(--text);
+  color: #1d2433;
   font-size: 0.85rem;
   font-style: normal;
   font-weight: 750;
@@ -853,7 +923,7 @@ tr.is-error td {
     border: none;
     border-radius: 0.4rem;
     background: var(--ink);
-    color: #fff;
+    color: var(--on-ink);
     cursor: pointer;
   }
 
@@ -995,7 +1065,7 @@ tr.is-error td {
 .map-canvas {
   position: relative;
   min-height: 0;
-  background: #eef3fa;
+  background: var(--map-bg);
 }
 
 .map-canvas svg {
@@ -1011,7 +1081,7 @@ tr.is-error td {
 }
 
 .map-area {
-  stroke: #7d93c2;
+  stroke: var(--map-stroke);
   stroke-linejoin: round;
   cursor: pointer;
 }
@@ -1030,7 +1100,7 @@ tr.is-error td {
 
 .map-label {
   fill: var(--ink);
-  stroke: #fff;
+  stroke: var(--sheet);
   paint-order: stroke;
   font-weight: 750;
   text-anchor: middle;
@@ -1039,7 +1109,7 @@ tr.is-error td {
 }
 
 .map-label.is-selected {
-  fill: #fff;
+  fill: var(--on-ink);
   stroke: var(--ink);
 }
 
@@ -1059,7 +1129,7 @@ tr.is-error td {
   padding: 0.3rem 0.6rem;
   border-radius: 0.35rem;
   background: var(--text);
-  color: #fff;
+  color: var(--paper);
   font-size: 0.875rem;
   white-space: nowrap;
   pointer-events: none;
@@ -1130,13 +1200,13 @@ tr.is-error td {
 .map-legend i {
   width: 1rem;
   height: 1rem;
-  border: 1px solid #7d93c2;
+  border: 1px solid var(--map-stroke);
   border-radius: 0.2rem;
 }
 
 .map-legend .legend-outline {
   border: 2.5px solid var(--ink);
-  background: #fff;
+  background: var(--map-0);
 }
 
 @media (max-width: 48rem) {
