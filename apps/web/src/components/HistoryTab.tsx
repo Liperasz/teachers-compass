@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type CollectionRun, type NotificationEntry } from '../api';
 import { formatDateTime } from '../format';
 
+const NOTIFICATION_LABELS = { new: 'Vaga nova', update: 'Prorrogação', reminder: 'Lembrete de prazo' };
 const TRIGGER_LABELS: Record<string, string> = { schedule: 'agendada', site: 'site', manual: 'manual' };
 
 export function HistoryTab() {
@@ -36,7 +37,7 @@ export function HistoryTab() {
               {notifications.map((notification) => (
                 <tr key={notification.id}>
                   <td>{formatDateTime(notification.sentAt)}</td>
-                  <td>{notification.type === 'new' ? 'Vaga nova' : 'Prorrogação'}</td>
+                  <td>{NOTIFICATION_LABELS[notification.type]}</td>
                   <td>
                     <a href={notification.url} target="_blank" rel="noreferrer">
                       {notification.organization}

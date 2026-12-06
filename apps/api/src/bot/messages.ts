@@ -1,5 +1,5 @@
 import { BotFilters } from '../shared/filters';
-import { formatIsoDate } from '../shared/dates';
+import { formatIsoDate, todayIso } from '../shared/dates';
 import { OpeningView } from '../shared/opening';
 
 const KIND_LABELS = { permanent: 'Efetivo', temporary: 'Temporário', unknown: 'tipo não identificado' };
@@ -25,6 +25,22 @@ function place(opening: OpeningView): string {
   }
 
   return opening.cities.map((city) => `${city}/${opening.state}`).join(', ');
+}
+
+export function formatReminders(openings: OpeningView[]): string[] {
+
+  const lines = openings.map((opening) => {
+    const days = opening.registrationEnd ? daysBetween(opening.registrationEnd) : null;
+    const when = days === 0 ? 'encerra hoje' : days === 1 ? 'encerra amanhã' : `encerra em ${days} dias`;
+    return `${formatOpeningLine(opening)} · <b>${when}</b>`;
+  });
+
+  return chunkLines([`⏰ <b>Inscrições acabando</b> (vagas que você já recebeu)`, ...lines]);
+}
+
+// dias entre hoje (fuso de Brasília) e uma data AAAA-MM-DD
+export function daysBetween(iso: string): number {
+  return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${todayIso()}T00:00:00Z`)) / 86_400_000);
 }
 
 // mensagem completa de uma vaga (aviso de vaga nova ou de prorrogação)
@@ -62,7 +78,7 @@ export function formatOpeningLine(opening: OpeningView): string {
   return `• <a href="${escapeHtml(opening.url)}">${escapeHtml(opening.organization)}</a> · ${escapeHtml(place(opening))} · ${deadline}${salary}`;
 }
 
-export function formatFilters(filters: BotFilters, enabled: boolean): string {
+export function formatFilters(filters: BotFilters, enabled: boolean, reminderDays = 0): string {
 
   const list = (items: string[], empty: string) => (items.length > 0 ? escapeHtml(items.join(', ')) : empty);
   const kinds = filters.kinds.map((kind) => KIND_LABELS[kind]);
@@ -77,6 +93,7 @@ export function formatFilters(filters: BotFilters, enabled: boolean): string {
     `Salário mínimo: ${filters.minSalary !== null ? formatMoney(filters.minSalary) : 'qualquer'}`,
     `Precisa ter: ${list(filters.includeWords, '-')}`,
     `Não pode ter: ${list(filters.excludeWords, '-')}`,
+    `Lembrete de prazo: ${reminderDays > 0 ? `${reminderDays} dia(s) antes do fim` : 'desligado'}`,
     '',
     'UFs e cidades somam: a vaga passa se for de uma UF da lista ou de uma das cidades.',
   ].join('\n');
@@ -84,14 +101,15 @@ export function formatFilters(filters: BotFilters, enabled: boolean): string {
 
 export const HELP_TEXT = [
   '<b>Comandos</b>',
-  '/filtros - mostra os filtros atuais',
-  '/ufs SP MG - define as UFs (/ufs todas limpa)',
-  '/cidade Jandira - adiciona uma cidade (pode usar Jandira SP)',
-  '/semcidade Jandira - remove uma cidade',
   '/abertas - vagas abertas que passam nos filtros',
+  '/proximas - as que encerram nos próximos 7 dias',
   '/buscar texto - procura nas vagas abertas (ignora os filtros)',
-  '/pausar - para os avisos',
-  '/retomar - volta os avisos',
+  '/filtros - mostra os filtros atuais',
+  '/cidade Jandira - adiciona uma cidade (pode usar Jandira SP)',
+  '/semcidade - remove uma cidade',
+  '/ufs SP MG - define as UFs (/ufs todas limpa)',
+  '/lembrete 2 - lembra 2 dias antes do fim das inscrições (/lembrete 0 desliga)',
+  '/pausar e /retomar - param e voltam os avisos',
   '',
   'Tipo, nível, salário e palavras ficam no site, na aba Bot do Telegram.',
 ].join('\n');

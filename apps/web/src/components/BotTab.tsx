@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type BotSettings, type BotStatus, type Municipality, type OpeningView, type TelegramChat } from '../api';
-import { formatTime } from '../format';
+import { daysLeft, formatTime } from '../format';
 import { FilterFields } from './FilterFields';
 import { OpeningRow } from './OpeningRow';
 
@@ -20,6 +20,7 @@ export function BotTab({ municipalities }: BotTabProps) {
   const [testResult, setTestResult] = useState<string | null>(null);
   const [newTime, setNewTime] = useState('12:00');
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [openNow, setOpenNow] = useState<OpeningView[]>([]);
   // só salva depois que algo mudou na tela (não no carregamento)
   const dirty = useRef(false);
 
@@ -31,6 +32,9 @@ export function BotTab({ municipalities }: BotTabProps) {
       setStatus(loadedStatus);
       setSettings(loadedSettings);
       await loadChats();
+      // vagas abertas, só para o mapa mostrar onde tem vaga
+      const all = await api.openings();
+      setOpenNow(all.openings.filter((opening) => (daysLeft(opening.registrationEnd) ?? 0) >= 0));
     })().catch((error) => setLoadError(error instanceof Error ? error.message : String(error)));
   }, [loadChats]);
 
@@ -131,6 +135,7 @@ export function BotTab({ municipalities }: BotTabProps) {
             filters={settings.filters}
             onChange={(changes) => change({ filters: { ...settings.filters, ...changes } })}
             municipalities={municipalities}
+            openings={openNow}
             showWords
           />
         </div>
@@ -225,6 +230,23 @@ export function BotTab({ municipalities }: BotTabProps) {
                 Adicionar horário
               </button>
             </div>
+          </fieldset>
+
+          <fieldset className="group">
+            <legend>Lembrete de prazo</legend>
+            <p className="group-help">Para as vagas que o bot já mandou, avisa de novo quando as inscrições estão acabando.</p>
+            <select
+              value={settings.reminderDays}
+              onChange={(event) => change({ reminderDays: Number(event.target.value) })}
+              aria-label="Lembrete de prazo"
+            >
+              <option value={0}>Não lembrar</option>
+              <option value={1}>1 dia antes do fim</option>
+              <option value={2}>2 dias antes do fim</option>
+              <option value={3}>3 dias antes do fim</option>
+              <option value={5}>5 dias antes do fim</option>
+              <option value={7}>7 dias antes do fim</option>
+            </select>
           </fieldset>
 
           <fieldset className="group">

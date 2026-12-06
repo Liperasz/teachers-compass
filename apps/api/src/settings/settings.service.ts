@@ -9,6 +9,7 @@ export interface Settings {
   enabled: boolean;
   collectTimes: string[];
   mode: NotifyMode;
+  reminderDays: number;
 }
 
 const DEFAULT_TIMES = ['07:00', '19:00'];
@@ -38,6 +39,7 @@ export class SettingsService {
       enabled: row.enabled,
       collectTimes: sanitizeTimes(row.collectTimes),
       mode: row.mode === 'digest' ? 'digest' : 'each',
+      reminderDays: row.reminderDays,
     };
   }
 
@@ -49,6 +51,7 @@ export class SettingsService {
       enabled: typeof changes.enabled === 'boolean' ? changes.enabled : current.enabled,
       collectTimes: changes.collectTimes !== undefined ? validateTimes(changes.collectTimes) : current.collectTimes,
       mode: changes.mode === 'digest' || changes.mode === 'each' ? changes.mode : current.mode,
+      reminderDays: validReminder(changes.reminderDays) ? changes.reminderDays : current.reminderDays,
     };
 
     await this.prisma.botSettings.update({
@@ -58,6 +61,7 @@ export class SettingsService {
         enabled: next.enabled,
         collectTimes: next.collectTimes,
         mode: next.mode,
+        reminderDays: next.reminderDays,
       },
     });
 
@@ -74,6 +78,11 @@ export class SettingsService {
 
     return this.update({ filters: change(current.filters) });
   }
+}
+
+// 0 desliga o lembrete; até 15 dias antes
+export function validReminder(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 15;
 }
 
 function sanitizeTimes(value: unknown): string[] {

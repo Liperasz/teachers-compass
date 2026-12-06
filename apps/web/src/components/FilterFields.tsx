@@ -1,11 +1,17 @@
-import type { BotFilters, Municipality } from '../api';
+import { lazy, Suspense, useState } from 'react';
+import type { BotFilters, Municipality, OpeningView } from '../api';
 import { REGIONS } from '../regions';
 import { CityPicker } from './CityPicker';
+
+// o mapa (d3 + contornos) só é baixado quando alguém abre
+const MapPicker = lazy(() => import('./MapPicker').then((module) => ({ default: module.MapPicker })));
 
 interface FilterFieldsProps {
   filters: BotFilters;
   onChange: (changes: Partial<BotFilters>) => void;
   municipalities: Municipality[];
+  // vagas abertas, para o mapa mostrar onde tem vaga
+  openings: OpeningView[];
   // palavras obrigatórias/proibidas só aparecem na aba do bot
   showWords?: boolean;
 }
@@ -25,14 +31,31 @@ function toggle<T>(list: T[], value: T): T[] {
 }
 
 // campos de filtro usados pela aba Vagas e pela aba do bot
-export function FilterFields({ filters, onChange, municipalities, showWords = false }: FilterFieldsProps) {
+export function FilterFields({ filters, onChange, municipalities, openings, showWords = false }: FilterFieldsProps) {
+
+  const [mapOpen, setMapOpen] = useState(false);
 
   return (
     <>
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <MapPicker
+            states={filters.states}
+            cities={filters.cities}
+            openings={openings}
+            onChange={onChange}
+            onClose={() => setMapOpen(false)}
+          />
+        </Suspense>
+      )}
+
       <fieldset className="group">
         <legend>Onde</legend>
         <p className="group-help">Cidades e UFs somam: a vaga aparece se for de uma das cidades ou de uma UF marcada.</p>
         <CityPicker municipalities={municipalities} selected={filters.cities} onChange={(cities) => onChange({ cities })} />
+        <button type="button" className="button button-quiet map-button" onClick={() => setMapOpen(true)}>
+          Escolher no mapa
+        </button>
 
         <div className="regions">
           {REGIONS.map((region) => (

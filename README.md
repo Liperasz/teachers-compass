@@ -12,10 +12,10 @@ Feito para uso pessoal: minha irmã usa no dia a dia e eu supervisiono. Não tem
 
 - **Coleta** a lista de vagas de professor do [PCI Concursos](https://www.pciconcursos.com.br/vagas/professor) nos horários configurados (e quando alguém abre o site). Cada anúncio novo tem a página lida uma vez para descobrir a cidade.
 - **Site** com três abas:
-  - **Vagas:** lista ao vivo, separada por prazo, com filtros por cidade, UF, tipo (efetivo ou temporário), nível (educação básica ou ensino superior), salário e prazo.
+  - **Vagas:** lista ao vivo, separada por prazo, com filtros por cidade, UF, tipo (efetivo ou temporário), nível (educação básica ou ensino superior), salário e prazo. Cidades e UFs também podem ser escolhidas num mapa interativo do Brasil, que mostra onde há vagas abertas.
   - **Bot do Telegram:** filtros dos avisos (salvos sozinhos), prévia do que passa, quem recebe e horários das coletas.
   - **Histórico:** avisos enviados e registro de cada coleta.
-- **Bot do Telegram:** manda uma mensagem para cada vaga nova que passa nos filtros (ou um resumo por coleta) e avisa quando um prazo é prorrogado. Os filtros principais também mudam por comando (`/ufs`, `/cidade`, `/abertas`, `/buscar`, `/pausar`...).
+- **Bot do Telegram:** manda uma mensagem para cada vaga nova que passa nos filtros (ou um resumo por coleta), avisa quando um prazo é prorrogado e lembra das inscrições que estão acabando. Os filtros principais também mudam por comando (`/cidade`, `/ufs`, `/abertas`, `/proximas`, `/buscar`, `/lembrete`, `/pausar`...).
 
 Quando não dá para saber a cidade, o nível ou o tipo de uma vaga, ela não some: aparece com a marca "não identificado". Detalhes em [docs/features.md](docs/features.md).
 

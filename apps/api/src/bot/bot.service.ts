@@ -1,11 +1,16 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
-import { Bot, Context } from 'grammy';
+import { Bot, Context, InlineKeyboard } from 'grammy';
 import { PrismaService } from '../prisma/prisma.service';
 import { OpeningsService } from '../openings/openings.service';
 import { SettingsService } from '../settings/settings.service';
 import { STATES, formatCity, searchMunicipalities } from '../sources/municipalities';
 import { normalize } from '../shared/text';
-import { HELP_TEXT, chunkLines, escapeHtml, formatFilters, formatOpeningLine } from './messages';
+import { HELP_TEXT, chunkLines, daysBetween, escapeHtml, formatFilters, formatOpeningLine } from './messages';
+import { validReminder } from '../settings/settings.service';
+
+// prefixos dos botões (o Telegram aceita até 64 bytes no callback_data)
+const ADD_CITY = 'c+:';
+const REMOVE_CITY = 'c-:';
 
 const MAX_LIST = 40;
 
@@ -40,12 +45,14 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       await bot.init();
       this.username = bot.botInfo.username ?? null;
       await bot.api.setMyCommands([
-        { command: 'filtros', description: 'Mostra os filtros atuais' },
         { command: 'abertas', description: 'Vagas abertas que passam nos filtros' },
+        { command: 'proximas', description: 'Vagas que encerram nos próximos 7 dias' },
         { command: 'buscar', description: 'Procura nas vagas abertas' },
+        { command: 'filtros', description: 'Mostra os filtros atuais' },
         { command: 'ufs', description: 'Define as UFs (ex.: /ufs SP MG)' },
         { command: 'cidade', description: 'Adiciona uma cidade' },
         { command: 'semcidade', description: 'Remove uma cidade' },
+        { command: 'lembrete', description: 'Dias de antecedência do lembrete de prazo' },
         { command: 'pausar', description: 'Para os avisos' },
         { command: 'retomar', description: 'Volta os avisos' },
         { command: 'ajuda', description: 'Lista os comandos' },
@@ -121,7 +128,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
     bot.command('filtros', (ctx) =>
       this.approvedOnly(ctx, async () => {
         const settings = await this.settings.get();
-        await reply(ctx, formatFilters(settings.filters, settings.enabled));
+        await reply(ctx, formatFilters(settings.filters, settings.enabled, settings.reminderDays));
       }),
     );
 
@@ -159,23 +166,28 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         const options = searchMunicipalities(query, 8);
         const exact = options.filter((option) => normalize(option.name) === normalize(query.replace(/[\s/,-]+[a-zA-Z]{2}$/, '')));
 
-        // só adiciona quando não tem dúvida; senão mostra as opções
+        // só adiciona quando não tem dúvida; senão mostra as opções como botões
         const picked = exact.length === 1 ? exact[0] : options.length === 1 ? options[0] : null;
         if (picked === null) {
-          const suggestions = (exact.length > 1 ? exact : options).map((option) => `/cidade ${option.name} ${option.state}`);
-          await reply(
-            ctx,
-            suggestions.length > 0 ? `Qual delas?\n${escapeHtml(suggestions.join('\n'))}` : 'Não achei essa cidade na lista do IBGE.',
-          );
+
+          const suggestions = exact.length > 1 ? exact : options;
+          if (suggestions.length === 0) {
+            await reply(ctx, 'Não achei essa cidade na lista do IBGE. Confira a grafia (acentos não importam).');
+            return;
+          }
+
+          const keyboard = new InlineKeyboard();
+          suggestions.forEach((option, index) => {
+            keyboard.text(`${option.name} (${option.state})`, `${ADD_CITY}${formatCity(option)}`);
+            if (index % 2 === 1) {
+              keyboard.row();
+            }
+          });
+          await ctx.reply('Qual delas?', { reply_markup: keyboard });
           return;
         }
 
-        const city = formatCity(picked);
-        const settings = await this.settings.updateFilters((filters) => ({
-          ...filters,
-          cities: filters.cities.includes(city) ? filters.cities : [...filters.cities, city],
-        }));
-        await reply(ctx, `Cidade adicionada: ${escapeHtml(city)}\nCidades: ${escapeHtml(settings.filters.cities.join(', '))}`);
+        await reply(ctx, await this.addCity(formatCity(picked)));
       }),
     );
 
@@ -186,16 +198,26 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         const current = (await this.settings.get()).filters.cities;
         const removed = current.filter((city) => normalize(city.split('/')[0]) === query || normalize(city) === normalize(ctx.match));
 
-        if (!query || removed.length === 0) {
-          await reply(ctx, `Cidades atuais: ${escapeHtml(current.join(', ') || 'nenhuma')}\nUse assim: /semcidade Jandira`);
+        if (removed.length === 0) {
+
+          if (current.length === 0) {
+            await reply(ctx, 'Não tem nenhuma cidade nos filtros. Use /cidade Nome para adicionar.');
+            return;
+          }
+
+          // sem nome (ou nome que não está na lista): mostra as cidades atuais como botões
+          const keyboard = new InlineKeyboard();
+          current.forEach((city, index) => {
+            keyboard.text(`✕ ${city.replace('/', ' ')}`, `${REMOVE_CITY}${city}`);
+            if (index % 2 === 1) {
+              keyboard.row();
+            }
+          });
+          await ctx.reply('Qual cidade tirar?', { reply_markup: keyboard });
           return;
         }
 
-        const settings = await this.settings.updateFilters((filters) => ({
-          ...filters,
-          cities: filters.cities.filter((city) => !removed.includes(city)),
-        }));
-        await reply(ctx, `Removida: ${escapeHtml(removed.join(', '))}\nCidades: ${escapeHtml(settings.filters.cities.join(', ') || 'nenhuma')}`);
+        await reply(ctx, await this.removeCities(removed));
       }),
     );
 
@@ -221,6 +243,57 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
+    bot.command('proximas', (ctx) =>
+      this.approvedOnly(ctx, async () => {
+        const settings = await this.settings.get();
+        const openings = (await this.openings.listMatching(settings.filters)).filter(
+          (opening) => opening.registrationEnd !== null && daysBetween(opening.registrationEnd) <= 7,
+        );
+        await this.replyList(ctx, `<b>${openings.length} vaga(s) encerrando em até 7 dias</b>`, openings.map(formatOpeningLine));
+      }),
+    );
+
+    bot.command('lembrete', (ctx) =>
+      this.approvedOnly(ctx, async () => {
+
+        const arg = ctx.match.trim().toLowerCase();
+        const days = arg === 'desligar' || arg === 'off' ? 0 : Number(arg);
+
+        if (!arg || !validReminder(days)) {
+          const settings = await this.settings.get();
+          await reply(
+            ctx,
+            `Lembrete atual: ${settings.reminderDays > 0 ? `${settings.reminderDays} dia(s) antes do fim das inscrições` : 'desligado'}.\n` +
+              'Para mudar: /lembrete 3 (de 1 a 15 dias) ou /lembrete 0 para desligar.',
+          );
+          return;
+        }
+
+        await this.settings.update({ reminderDays: days });
+        await reply(
+          ctx,
+          days > 0
+            ? `Pronto: lembro ${days} dia(s) antes do fim das inscrições das vagas que já te mandei.`
+            : 'Lembrete de prazo desligado.',
+        );
+      }),
+    );
+
+    // botões das listas de cidades
+    bot.callbackQuery(new RegExp(`^${ADD_CITY.replace('+', '\\+')}(.+)$`), (ctx) =>
+      this.approvedOnly(ctx, async () => {
+        await ctx.answerCallbackQuery();
+        await ctx.editMessageText(await this.addCity(ctx.match[1]), { parse_mode: 'HTML' });
+      }),
+    );
+
+    bot.callbackQuery(new RegExp(`^${REMOVE_CITY}(.+)$`), (ctx) =>
+      this.approvedOnly(ctx, async () => {
+        await ctx.answerCallbackQuery();
+        await ctx.editMessageText(await this.removeCities([ctx.match[1]]), { parse_mode: 'HTML' });
+      }),
+    );
+
     bot.command('pausar', (ctx) =>
       this.approvedOnly(ctx, async () => {
         await this.settings.update({ enabled: false });
@@ -234,6 +307,26 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         await reply(ctx, 'Avisos ligados de novo.');
       }),
     );
+  }
+
+  private async addCity(city: string): Promise<string> {
+
+    const settings = await this.settings.updateFilters((filters) => ({
+      ...filters,
+      cities: filters.cities.includes(city) ? filters.cities : [...filters.cities, city],
+    }));
+
+    return `Cidade adicionada: ${escapeHtml(city)}\nCidades: ${escapeHtml(settings.filters.cities.join(', '))}`;
+  }
+
+  private async removeCities(removed: string[]): Promise<string> {
+
+    const settings = await this.settings.updateFilters((filters) => ({
+      ...filters,
+      cities: filters.cities.filter((city) => !removed.includes(city)),
+    }));
+
+    return `Removida: ${escapeHtml(removed.join(', '))}\nCidades: ${escapeHtml(settings.filters.cities.join(', ') || 'nenhuma')}`;
   }
 
   // os comandos só funcionam em chats aprovados no site

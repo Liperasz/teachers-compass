@@ -28,6 +28,10 @@ Não existe API oficial de concursos no Brasil. As fontes abaixo foram pesquisad
 - https://concursosnobrasil.com/concursos/<uf>/ tem listas por estado, sem RSS.
 - Usar só se o PCI mudar ou bloquear.
 
+## Mapas: malha do IBGE
+- Contornos dos estados e dos municípios da API de malhas do IBGE (`/api/v3/malhas`, qualidade mínima), com os nomes da API de localidades. Gravados com 3 casas decimais (cerca de 3 MB no total, um arquivo por UF).
+- Para atualizar: `node apps/web/scripts/fetch-maps.mjs`.
+
 ## Descartadas
 - APIs pagas de terceiros (ex.: wrappers no parse.bot): custo e dependência sem ganho real.
 - Portais gov.br: só PDFs soltos por órgão, sem listagem consolidada.

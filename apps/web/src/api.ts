@@ -20,6 +20,7 @@ export interface BotSettings {
   enabled: boolean;
   collectTimes: string[];
   mode: 'each' | 'digest';
+  reminderDays: number;
 }
 
 export interface BotStatus {
@@ -37,7 +38,7 @@ export interface TelegramChat {
 
 export interface NotificationEntry {
   id: number;
-  type: 'new' | 'update';
+  type: 'new' | 'update' | 'reminder';
   sentAt: string;
   chatName: string;
   organization: string;

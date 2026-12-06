@@ -8,7 +8,7 @@ import { matchesFilters } from '../shared/filters';
 import { isOpen, todayIso } from '../shared/dates';
 import { OpeningView } from '../shared/opening';
 import { BotService } from './bot.service';
-import { chunkLines, formatOpening, formatOpeningLine } from './messages';
+import { chunkLines, daysBetween, formatOpening, formatOpeningLine, formatReminders } from './messages';
 
 // transforma o resultado de cada coleta em avisos no Telegram
 @Injectable()
@@ -22,7 +22,56 @@ export class NotifierService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.collector.onCollected((result) => this.handle(result));
+    this.collector.onCollected(async (result) => {
+      await this.handle(result);
+      await this.sendReminders();
+    });
+  }
+
+  // lembra das vagas já avisadas cujo prazo acaba em até N dias (uma vez por vaga)
+  async sendReminders() {
+
+    if (!this.bot.status().running) {
+      return;
+    }
+
+    const settings = await this.settings.get();
+    if (!settings.enabled || settings.reminderDays <= 0) {
+      return;
+    }
+
+    const candidates = await this.prisma.opening.findMany({
+      where: {
+        active: true,
+        notifiedAt: { not: null },
+        registrationEnd: { not: null },
+        notifications: { none: { type: 'reminder' } },
+      },
+    });
+
+    const due = candidates
+      .map((opening) => ({ opening, view: toOpeningView(opening) }))
+      .filter(({ view }) => {
+        const days = daysBetween(view.registrationEnd!);
+        return days >= 0 && days <= settings.reminderDays && matchesFilters(view, settings.filters);
+      })
+      .sort((a, b) => a.view.registrationEnd!.localeCompare(b.view.registrationEnd!));
+
+    if (due.length === 0) {
+      return;
+    }
+
+    let sentTo: bigint[] | null = null;
+    for (const chunk of formatReminders(due.map(({ view }) => view))) {
+      const sent = await this.bot.sendToApproved(chunk);
+      sentTo ??= sent;
+    }
+
+    if (sentTo && sentTo.length > 0) {
+      await this.prisma.notification.createMany({
+        data: due.flatMap(({ opening }) => sentTo!.map((chatId) => ({ openingId: opening.id, chatId, type: 'reminder' }))),
+      });
+    }
   }
 
   private async handle(result: CollectResult) {

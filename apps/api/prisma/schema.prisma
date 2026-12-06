@@ -53,6 +53,8 @@ model BotSettings {
   collectTimes Json    @map("collect_times")
   // "each" = uma mensagem por vaga, "digest" = um resumo por coleta
   mode         String  @default("each") @db.VarChar(16)
+  // lembrete N dias antes do fim das inscrições de uma vaga já avisada (0 = sem lembrete)
+  reminderDays Int     @default(2) @map("reminder_days")
 
   @@map("bot_settings")
 }
@@ -72,6 +74,7 @@ model Notification {
   id        Int          @id @default(autoincrement())
   openingId Int          @map("opening_id")
   chatId    BigInt       @map("chat_id")
+  // "new", "update" (prorrogação) ou "reminder" (prazo acabando)
   type      String       @db.VarChar(16)
   sentAt    DateTime     @default(now()) @map("sent_at")
   opening   Opening      @relation(fields: [openingId], references: [id], onDelete: Cascade)

@@ -85,6 +85,12 @@ export function OpeningsTab({ municipalities }: OpeningsTabProps) {
     });
   }, [data, filters]);
 
+  // vagas com inscrição aberta, para o mapa
+  const openNow = useMemo(
+    () => (data?.openings ?? []).filter((opening) => (daysLeft(opening.registrationEnd) ?? 0) >= 0),
+    [data],
+  );
+
   // etiquetas dos filtros ativos, cada uma com o jeito de desfazer
   const active: { label: string; clear: () => void }[] = [
     ...filters.cities.map((city) => ({
@@ -119,7 +125,7 @@ export function OpeningsTab({ municipalities }: OpeningsTabProps) {
           </button>
         </div>
 
-        <FilterFields filters={filters} onChange={update} municipalities={municipalities} />
+        <FilterFields filters={filters} onChange={update} municipalities={municipalities} openings={openNow} />
 
         <fieldset className="group">
           <legend>Prazo</legend>

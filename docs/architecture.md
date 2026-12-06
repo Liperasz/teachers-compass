@@ -17,7 +17,7 @@ proxy reverso ──► container app (127.0.0.1:8110)
 ```
 
 ## Stack
-- **Front:** React + Vite + TypeScript. SPA simples, três abas (Vagas, Bot do Telegram, Histórico).
+- **Front:** React + Vite + TypeScript. SPA simples, três abas (Vagas, Bot do Telegram, Histórico). O mapa usa d3-geo/d3-zoom em SVG (sem servidor de mapas externo) e é carregado só quando aberto. Os contornos do IBGE ficam em `apps/web/public/maps` e são gerados por `apps/web/scripts/fetch-maps.mjs`.
 - **API:** NestJS + TypeScript. Pastas em `apps/api/src`: `sources` (coletor do PCI, classificador, cidades do IBGE, agendador), `openings` (vagas), `bot` (Telegram com grammY e avisos), `settings`, `history`, `shared` (filtros e tipos usados também pelo front).
 - **Banco:** MySQL 8 com Prisma 7 (adapter `@prisma/adapter-mariadb`). Esquema em `apps/api/prisma/schema.prisma`; o cliente gerado fica em `src/generated` (fora do git).
 - **Agendador:** `cron` com fuso `America/Sao_Paulo`, refeito sempre que os horários mudam.
@@ -28,9 +28,9 @@ Next.js foi considerado, mas a coleta agendada e o bot precisam de um processo s
 
 ## Banco
 - `openings`: id, source, external_id (link do anúncio), title, organization, position, state, cities (JSON, vazio quando não identificada), vacancies, max_salary, education_level, registration_text, registration_start, registration_end, kind (permanent/temporary/unknown), level (basic/higher/unknown), active (ainda aparece na fonte), first_seen_at, last_seen_at, notified_registration_end e notified_at (para detectar prorrogação), detail_checked_at (quando a página do anúncio foi lida).
-- `bot_settings`: uma linha com os filtros do bot (JSON), horários, modo (por vaga/resumo), ligado/desligado.
+- `bot_settings`: uma linha com os filtros do bot (JSON), horários, modo (por vaga/resumo), ligado/desligado, reminder_days (lembrete de prazo).
 - `telegram_chats`: chat_id, nome, aprovado, criado em.
-- `notifications`: opening_id, chat_id, sent_at, type (new/update).
+- `notifications`: opening_id, chat_id, sent_at, type (new = vaga nova, update = prorrogação, reminder = lembrete de prazo).
 - `collection_runs`: source, started_at, finished_at, found, new_count, error.
 
 ## Fluxo da coleta
