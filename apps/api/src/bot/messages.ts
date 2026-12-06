@@ -69,7 +69,7 @@ export function formatOpening(opening: OpeningView, type: 'new' | 'update'): str
     .join('\n');
 }
 
-// linha curta para listas (/abertas, /buscar e resumo)
+// linha curta para listas (/open, /search e resumo)
 export function formatOpeningLine(opening: OpeningView): string {
 
   const deadline = opening.registrationEnd ? `até ${formatIsoDate(opening.registrationEnd).slice(0, 5)}` : 'sem prazo';
@@ -101,15 +101,15 @@ export function formatFilters(filters: BotFilters, enabled: boolean, reminderDay
 
 export const HELP_TEXT = [
   '<b>Comandos</b>',
-  '/abertas - vagas abertas que passam nos filtros',
-  '/proximas - as que encerram nos próximos 7 dias',
-  '/buscar texto - procura nas vagas abertas (ignora os filtros)',
-  '/filtros - mostra os filtros atuais',
-  '/cidade Jandira - adiciona uma cidade (pode usar Jandira SP)',
-  '/semcidade - remove uma cidade',
-  '/ufs SP MG - define as UFs (/ufs todas limpa)',
-  '/lembrete 2 - lembra 2 dias antes do fim das inscrições (/lembrete 0 desliga)',
-  '/pausar e /retomar - param e voltam os avisos',
+  '/open - vagas abertas que passam nos filtros',
+  '/soon - as que encerram nos próximos 7 dias',
+  '/search texto - procura nas vagas abertas (ignora os filtros)',
+  '/filters - mostra os filtros atuais',
+  '/city Jandira - adiciona uma cidade (pode usar Jandira SP)',
+  '/remove_city - remove uma cidade',
+  '/states SP MG - define as UFs (/states all limpa)',
+  '/reminder 2 - lembra 2 dias antes do fim das inscrições (/reminder 0 desliga)',
+  '/pause e /resume - param e voltam os avisos',
   '',
   'Tipo, nível, salário e palavras ficam no site, na aba Bot do Telegram.',
 ].join('\n');

@@ -129,7 +129,7 @@ export function BotTab({ municipalities }: BotTabProps) {
         <div className="bot-filters">
           <h3>O que o bot avisa</h3>
           <p className="group-help">
-            Os mesmos filtros que ela muda pelo Telegram com /ufs e /cidade. Tudo é salvo sozinho.
+            Os mesmos filtros que ela muda pelo Telegram com /states e /city. Tudo é salvo sozinho.
           </p>
           <FilterFields
             filters={settings.filters}

@@ -37,16 +37,16 @@
 O bot é onde ela tem mais controle, então os filtros principais também mudam por comando (o conjunto de filtros é um só, compartilhado com o site).
 
 - `/start`: registra o chat (precisa ser aprovado no site antes de receber avisos e usar os comandos).
-- `/filtros`: mostra os filtros atuais.
-- `/ufs SP MG`: define as UFs (`/ufs todas` limpa).
-- `/cidade Jandira` (ou `Jandira SP`): adiciona uma cidade; se o nome existir em mais de uma UF ou estiver incompleto, mostra as opções como botões para tocar.
-- `/semcidade Jandira`: remove uma cidade; sem nome, mostra as cidades atuais como botões.
-- `/lembrete 3`: lembra 3 dias antes do fim das inscrições (`/lembrete 0` desliga).
-- `/abertas`: vagas abertas que passam nos filtros, prazo mais próximo primeiro.
-- `/proximas`: só as que encerram nos próximos 7 dias.
-- `/buscar texto`: procura nas vagas abertas, ignorando os filtros.
-- `/pausar` e `/retomar`: desligam e ligam os avisos.
-- `/ajuda`: lista os comandos.
+- `/filters`: mostra os filtros atuais.
+- `/states SP MG`: define as UFs (`/states all` limpa).
+- `/city Jandira` (ou `Jandira SP`): adiciona uma cidade; se o nome existir em mais de uma UF ou estiver incompleto, mostra as opções como botões para tocar.
+- `/remove_city Jandira`: remove uma cidade; sem nome, mostra as cidades atuais como botões.
+- `/reminder 3`: lembra 3 dias antes do fim das inscrições (`/reminder 0` desliga).
+- `/open`: vagas abertas que passam nos filtros, prazo mais próximo primeiro.
+- `/soon`: só as que encerram nos próximos 7 dias.
+- `/search texto`: procura nas vagas abertas, ignorando os filtros.
+- `/pause` e `/resume`: desligam e ligam os avisos.
+- `/help`: lista os comandos.
 - Aviso de vaga nova: órgão, cargo, UF/cidade, salário, inscrições até, tipo, nível, link.
 - Avisa uma vez por vaga. Se o prazo for prorrogado, manda uma atualização curta.
 - Lembrete de prazo: numa coleta, as vagas já avisadas que encerram dentro do número de dias escolhido (e ainda passam nos filtros) vão juntas numa mensagem "Inscrições acabando". Cada vaga é lembrada uma vez só.

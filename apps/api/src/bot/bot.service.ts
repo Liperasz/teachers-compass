@@ -45,17 +45,17 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       await bot.init();
       this.username = bot.botInfo.username ?? null;
       await bot.api.setMyCommands([
-        { command: 'abertas', description: 'Vagas abertas que passam nos filtros' },
-        { command: 'proximas', description: 'Vagas que encerram nos próximos 7 dias' },
-        { command: 'buscar', description: 'Procura nas vagas abertas' },
-        { command: 'filtros', description: 'Mostra os filtros atuais' },
-        { command: 'ufs', description: 'Define as UFs (ex.: /ufs SP MG)' },
-        { command: 'cidade', description: 'Adiciona uma cidade' },
-        { command: 'semcidade', description: 'Remove uma cidade' },
-        { command: 'lembrete', description: 'Dias de antecedência do lembrete de prazo' },
-        { command: 'pausar', description: 'Para os avisos' },
-        { command: 'retomar', description: 'Volta os avisos' },
-        { command: 'ajuda', description: 'Lista os comandos' },
+        { command: 'open', description: 'Vagas abertas que passam nos filtros' },
+        { command: 'soon', description: 'Vagas que encerram nos próximos 7 dias' },
+        { command: 'search', description: 'Procura nas vagas abertas' },
+        { command: 'filters', description: 'Mostra os filtros atuais' },
+        { command: 'states', description: 'Define as UFs (ex.: /states SP MG)' },
+        { command: 'city', description: 'Adiciona uma cidade' },
+        { command: 'remove_city', description: 'Remove uma cidade' },
+        { command: 'reminder', description: 'Dias de antecedência do lembrete de prazo' },
+        { command: 'pause', description: 'Para os avisos' },
+        { command: 'resume', description: 'Volta os avisos' },
+        { command: 'help', description: 'Lista os comandos' },
       ]);
 
     } catch (error) {
@@ -123,26 +123,26 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }
     });
 
-    bot.command(['ajuda', 'help'], (ctx) => this.approvedOnly(ctx, () => reply(ctx, HELP_TEXT)));
+    bot.command('help', (ctx) => this.approvedOnly(ctx, () => reply(ctx, HELP_TEXT)));
 
-    bot.command('filtros', (ctx) =>
+    bot.command('filters', (ctx) =>
       this.approvedOnly(ctx, async () => {
         const settings = await this.settings.get();
         await reply(ctx, formatFilters(settings.filters, settings.enabled, settings.reminderDays));
       }),
     );
 
-    bot.command('ufs', (ctx) =>
+    bot.command('states', (ctx) =>
       this.approvedOnly(ctx, async () => {
 
         const args = ctx.match.trim().toUpperCase().split(/[\s,]+/).filter(Boolean);
         if (args.length === 0) {
           const settings = await this.settings.get();
-          await reply(ctx, `UFs atuais: ${settings.filters.states.join(', ') || 'todas'}\nPara mudar: /ufs SP MG (ou /ufs todas)`);
+          await reply(ctx, `UFs atuais: ${settings.filters.states.join(', ') || 'todas'}\nPara mudar: /states SP MG (ou /states all para todas)`);
           return;
         }
 
-        const clear = args.length === 1 && (args[0] === 'TODAS' || args[0] === 'TODOS');
+        const clear = args.length === 1 && ['ALL', 'TODAS', 'TODOS'].includes(args[0]);
         const invalid = args.filter((state) => !STATES.includes(state));
         if (!clear && invalid.length > 0) {
           await reply(ctx, `UF não reconhecida: ${escapeHtml(invalid.join(', '))}`);
@@ -154,12 +154,12 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('cidade', (ctx) =>
+    bot.command('city', (ctx) =>
       this.approvedOnly(ctx, async () => {
 
         const query = ctx.match.trim();
         if (!query) {
-          await reply(ctx, 'Use assim: /cidade Jandira (ou /cidade Jandira SP quando o nome existir em mais de uma UF)');
+          await reply(ctx, 'Use assim: /city Jandira (ou /city Jandira SP quando o nome existir em mais de uma UF)');
           return;
         }
 
@@ -191,7 +191,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('semcidade', (ctx) =>
+    bot.command('remove_city', (ctx) =>
       this.approvedOnly(ctx, async () => {
 
         const query = normalize(ctx.match.trim().replace(/[\s/,-]+[a-zA-Z]{2}$/, ''));
@@ -201,7 +201,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
         if (removed.length === 0) {
 
           if (current.length === 0) {
-            await reply(ctx, 'Não tem nenhuma cidade nos filtros. Use /cidade Nome para adicionar.');
+            await reply(ctx, 'Não tem nenhuma cidade nos filtros. Use /city Nome para adicionar.');
             return;
           }
 
@@ -221,7 +221,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('abertas', (ctx) =>
+    bot.command('open', (ctx) =>
       this.approvedOnly(ctx, async () => {
         const settings = await this.settings.get();
         const openings = await this.openings.listMatching(settings.filters);
@@ -229,12 +229,12 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('buscar', (ctx) =>
+    bot.command('search', (ctx) =>
       this.approvedOnly(ctx, async () => {
 
         const query = ctx.match.trim();
         if (!query) {
-          await reply(ctx, 'Use assim: /buscar matemática (ou o nome de uma cidade, órgão etc.)');
+          await reply(ctx, 'Use assim: /search matemática (ou o nome de uma cidade, órgão etc.)');
           return;
         }
 
@@ -243,7 +243,7 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('proximas', (ctx) =>
+    bot.command('soon', (ctx) =>
       this.approvedOnly(ctx, async () => {
         const settings = await this.settings.get();
         const openings = (await this.openings.listMatching(settings.filters)).filter(
@@ -253,18 +253,18 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('lembrete', (ctx) =>
+    bot.command('reminder', (ctx) =>
       this.approvedOnly(ctx, async () => {
 
         const arg = ctx.match.trim().toLowerCase();
-        const days = arg === 'desligar' || arg === 'off' ? 0 : Number(arg);
+        const days = arg === 'off' || arg === 'desligar' ? 0 : Number(arg);
 
         if (!arg || !validReminder(days)) {
           const settings = await this.settings.get();
           await reply(
             ctx,
             `Lembrete atual: ${settings.reminderDays > 0 ? `${settings.reminderDays} dia(s) antes do fim das inscrições` : 'desligado'}.\n` +
-              'Para mudar: /lembrete 3 (de 1 a 15 dias) ou /lembrete 0 para desligar.',
+              'Para mudar: /reminder 3 (de 1 a 15 dias) ou /reminder 0 para desligar.',
           );
           return;
         }
@@ -294,14 +294,14 @@ export class BotService implements OnApplicationBootstrap, OnModuleDestroy {
       }),
     );
 
-    bot.command('pausar', (ctx) =>
+    bot.command('pause', (ctx) =>
       this.approvedOnly(ctx, async () => {
         await this.settings.update({ enabled: false });
-        await reply(ctx, 'Avisos pausados. Use /retomar para voltar.');
+        await reply(ctx, 'Avisos pausados. Use /resume para voltar.');
       }),
     );
 
-    bot.command('retomar', (ctx) =>
+    bot.command('resume', (ctx) =>
       this.approvedOnly(ctx, async () => {
         await this.settings.update({ enabled: true });
         await reply(ctx, 'Avisos ligados de novo.');
